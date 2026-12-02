@@ -1,0 +1,1811 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
+  <title>ProgList - Native Developer Productivity & Task Management</title>
+  
+  <!-- Favicons & App Icons -->
+  <link rel="icon" type="image/png" href="icon.png">
+  <link rel="apple-touch-icon" href="icon-180.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
+  <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png">
+  <link rel="apple-touch-icon" sizes="512x512" href="icon-512.png">
+
+  <!-- Progressive Web App Manifest -->
+  <link rel="manifest" href="manifest.webmanifest">
+
+  <meta name="description" content="ProgList - Progressive Web App (PWA) and native developer task management for macOS and iOS with Apple HIG design system and Multi-Cloud Hybrid Sync.">
+
+  <!-- Apple Native Web App Capabilities -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="ProgList">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#0b0c10" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#f5f5f7" media="(prefers-color-scheme: light)">
+
+  <!-- Content Security Policy & Security Directives (Firebase Auth + OAuth Parity) -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://apis.google.com https://*.googleapis.com https://*.google.com https://*.firebaseapp.com https://*.gstatic.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://github.com https://*.githubusercontent.com https://lh3.googleusercontent.com https://*.googleusercontent.com https://*.google.com https://*.gstatic.com; connect-src 'self' https://*.firebasedatabase.app https://*.firebaseio.com https://*.firebase.com https://*.googleapis.com https://api.github.com https://www.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://accounts.google.com https://apis.google.com https://*.firebaseapp.com https://*.gstatic.com; frame-src 'self' https://accounts.google.com https://*.google.com https://your-project.firebaseapp.com https://*.firebaseapp.com https://*.firebase.com https://*.firebaseio.com https://*.gstatic.com; media-src 'self' data:; base-uri 'self'; form-action 'self';">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+
+  <!-- PWA Standalone Detection & Instant Splash Shield (Zero Content Flash) -->
+  <script>
+    (function() {
+      // Anti-Clickjacking: prevent malicious framing
+      if (window.top !== window.self) {
+        try { window.top.location = window.self.location; } catch (e) {}
+      }
+      var isStandalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
+                         (window.matchMedia && window.matchMedia('(display-mode: fullscreen)').matches) ||
+                         (window.navigator && window.navigator.standalone === true) ||
+                         (document.referrer && document.referrer.indexOf('android-app://') !== -1) ||
+                         (window.location.search && window.location.search.indexOf('test_intro=1') !== -1);
+      if (isStandalone) {
+        document.documentElement.classList.add('is-pwa-standalone');
+        var savedTheme = localStorage.getItem('proglist_theme_preference');
+        var isDark = savedTheme === 'dark' || (savedTheme !== 'light' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        if (!isDark) {
+          document.documentElement.classList.add('pwa-theme-light');
+        } else {
+          document.documentElement.classList.add('pwa-theme-dark');
+        }
+      }
+    })();
+  </script>
+  <style>
+    /* PWA Standalone Intro Splash Overlay (Classic Logo) */
+    #pwa-intro-splash {
+      display: none !important;
+    }
+    html.is-pwa-standalone #pwa-intro-splash {
+      display: flex !important;
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
+      z-index: 2147483647;
+      background-color: #000000;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      margin: 0;
+      padding: 0;
+      opacity: 1;
+      transition: opacity 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+      pointer-events: all;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    html.is-pwa-standalone.pwa-theme-light #pwa-intro-splash,
+    html.is-pwa-standalone[data-theme="light"] #pwa-intro-splash {
+      background-color: #ffffff !important;
+    }
+    html.is-pwa-standalone #pwa-intro-splash.fade-out,
+    html.is-pwa-standalone #pwa-intro-splash.intro-dismissed,
+    #pwa-intro-splash.fade-out,
+    #pwa-intro-splash.intro-dismissed {
+      display: none !important;
+      opacity: 0 !important;
+      pointer-events: none !important;
+      visibility: hidden !important;
+      z-index: -999999 !important;
+    }
+    #pwa-intro-splash video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      pointer-events: none;
+    }
+  </style>
+
+  <!-- Native Apple HIG Stylesheet (Design System Freeze) -->
+  <link rel="stylesheet" href="style.css?v=2.3.58">
+</head>
+<body>
+  <!-- PWA Standalone Cold-Start Intro Splash Video (Classic Logo) -->
+  <div id="pwa-intro-splash" class="pwa-intro-splash" aria-hidden="true">
+    <video id="pwa-intro-video" class="pwa-intro-video" playsinline webkit-playsinline muted autoplay preload="auto"></video>
+  </div>
+  <script>
+    (function() {
+      var isStandalone = document.documentElement.classList.contains('is-pwa-standalone');
+      var splash = document.getElementById('pwa-intro-splash');
+      var video = document.getElementById('pwa-intro-video');
+      if (!splash || !video) return;
+
+      var finished = false;
+
+      function applyPlaybackRate() {
+        try { video.playbackRate = 1.25; } catch (e) {}
+      }
+
+      function finishIntro() {
+        if (finished) return;
+        finished = true;
+        splash.classList.add('fade-out');
+        splash.classList.add('intro-dismissed');
+        setTimeout(function() {
+          try { video.pause(); } catch (e) {}
+          if (splash && splash.parentNode) {
+            splash.parentNode.removeChild(splash);
+          }
+        }, 360);
+      }
+
+      video.addEventListener('ended', finishIntro);
+      video.addEventListener('error', function(e) {
+        console.warn('PWA intro video error:', e);
+        finishIntro();
+      });
+      video.addEventListener('play', applyPlaybackRate);
+      video.addEventListener('loadedmetadata', applyPlaybackRate);
+
+      function startSplashPlayback() {
+        if (!document.body.contains(splash)) {
+          document.body.insertBefore(splash, document.body.firstChild);
+        }
+        finished = false;
+        var savedTheme = localStorage.getItem('proglist_theme_preference');
+        var isDark = savedTheme === 'dark' || (savedTheme !== 'light' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        var theme = isDark ? 'dark' : 'light';
+        var isPortrait = window.innerHeight > window.innerWidth || (window.matchMedia && window.matchMedia('(orientation: portrait)').matches);
+        var orientation = isPortrait ? 'portrait' : 'landscape';
+
+        var videoSrc = 'videos/ProgList-Splash-classic-' + theme + '-' + orientation + '.mp4';
+        splash.style.backgroundColor = isDark ? '#000000' : '#ffffff';
+        splash.classList.remove('fade-out');
+        splash.classList.remove('intro-dismissed');
+        splash.style.display = 'flex';
+
+        video.src = videoSrc;
+        video.muted = true;
+        video.defaultMuted = true;
+        video.playsInline = true;
+        video.currentTime = 0;
+
+        var playPromise = video.play();
+        if (playPromise !== undefined) {
+          playPromise.then(applyPlaybackRate).catch(function(err) {
+            console.warn('PWA intro autoplay prevented:', err);
+            finishIntro();
+          });
+        }
+
+        // Native ProgList parity fallback timeout (~2.8s + buffer = 3.2s)
+        setTimeout(finishIntro, 3200);
+      }
+
+      window.__playPWAIntroSplash = startSplashPlayback;
+
+      // Autoplay strictly on standalone PWA launch (Add to Home Screen)
+      if (isStandalone) {
+        var introEnabled = localStorage.getItem('proglist_intro_video_enabled') !== 'false';
+        if (introEnabled) {
+          startSplashPlayback();
+        } else {
+          if (splash && splash.parentNode) splash.parentNode.removeChild(splash);
+        }
+      } else {
+        if (splash && splash.parentNode) splash.parentNode.removeChild(splash);
+      }
+    })();
+  </script>
+  <!-- macOS Native Window Container -->
+  <main class="mac-window" id="app-window">
+<!-- Main Window Content -->
+    <div class="window-content">
+      
+      <!-- ========================================================= -->
+      <!-- VIEW 1: PROGLIST PWA PRODUCTIVITY APPLICATION             -->
+      <!-- ========================================================= -->
+      <section id="pwa-app-section" style="display: none;">
+        <!-- PWA Installation Banner -->
+        <div class="pwa-install-banner" id="pwa-install-banner">
+          <div class="pwa-banner-content">
+            <img src="icon-192.png" alt="ProgList Icon" class="pwa-banner-icon">
+            <div class="pwa-banner-text">
+              <h4>Install ProgList</h4>
+              <p>Enjoy instantaneous 120fps response, offline access, and an icon in your Dock or Home Screen.</p>
+            </div>
+          </div>
+          <div class="pwa-banner-actions">
+            <button type="button" class="apple-btn" id="banner-install-btn" style="padding: 7px 14px; font-size: 13px;">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+              <span>Install</span>
+            </button>
+            <button type="button" class="apple-btn apple-btn-secondary" id="banner-dismiss-btn" style="padding: 7px 12px; font-size: 13px;">
+              <span>Later</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Apple HIG Split View Architecture (macOS & iPad Parity) -->
+        <div class="pwa-split-layout" id="pwa-split-layout">
+          <!-- 1. LEFT SIDEBAR (SidebarView Parity) -->
+          <aside class="pwa-sidebar" id="pwa-sidebar" aria-label="Projects & Folders Navigation">
+            <!-- User Profile Card -->
+            <div class="sidebar-profile-card" id="sidebar-profile-card" title="Account & Profile">
+              <div class="sidebar-avatar" id="sidebar-user-avatar">U</div>
+              <div class="sidebar-profile-info">
+                <span class="sidebar-profile-name" id="sidebar-user-name">Developer</span>
+                <span class="sidebar-profile-handle" id="sidebar-user-handle">@developer</span>
+              </div>
+              <span class="status-dot idle" id="sidebar-sync-indicator" title="Sync Status" style="display: none;"></span>
+              <button type="button" class="sidebar-mobile-close-btn" id="btn-sidebar-mobile-close" title="Close Sidebar" aria-label="Close Sidebar">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="18" y1="6" x2="6" y2="18"></line>
+                  <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+              </button>
+              <span class="sidebar-profile-chevron" style="color: var(--text-muted); opacity: 0.6; display: flex; align-items: center; margin-left: auto;">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"></polyline></svg>
+              </span>
+            </div>
+
+            <!-- Folders & Projects Search -->
+            <div class="sidebar-search-box">
+              <span class="sidebar-search-icon">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+              </span>
+              <input type="text" class="apple-input sidebar-search-input" id="sidebar-search-input" placeholder="Search folders..." autocomplete="off">
+              <button type="button" class="sidebar-cmd-k-trigger" id="sidebar-cmd-k-trigger" title="Command Palette (⌘K)">⌘K</button>
+            </div>
+
+            <!-- Navigation Tree: Workspace Views -->
+            <div class="sidebar-section-header">
+              <span>Workspace</span>
+            </div>
+            <div class="sidebar-nav-tree sidebar-workspace-tree" id="sidebar-workspace-nav">
+              <!-- Triage / Inbox Nav Item (Linear Triage & Inbox Standard) -->
+              <div class="sidebar-nav-item" id="nav-item-triage" data-nav-view="triage" title="Triage / Inbox">
+                <span class="sidebar-icon triage-icon">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="22 12 16 12 14 15 10 15 8 12 2 12"></polyline>
+                    <path d="M5.45 5.11L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"></path>
+                  </svg>
+                </span>
+                <span class="sidebar-item-label">Triage / Inbox</span>
+                <span class="sidebar-badge triage-badge pending" id="sidebar-badge-triage" style="display: none;">0</span>
+              </div>
+
+              <!-- Roadmaps Nav Item (Linear Roadmap & Timeline Engine) -->
+              <div class="sidebar-nav-item" id="nav-item-roadmaps" data-nav-view="roadmaps" title="Roadmaps & Timeline">
+                <span class="sidebar-icon">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="3" y1="5" x2="21" y2="5"></line>
+                    <line x1="3" y1="12" x2="21" y2="12"></line>
+                    <line x1="3" y1="19" x2="21" y2="19"></line>
+                    <rect x="5" y="3.5" width="6" height="3" rx="1.5" fill="currentColor" fill-opacity="0.3"></rect>
+                    <rect x="10" y="10.5" width="8" height="3" rx="1.5" fill="currentColor" fill-opacity="0.3"></rect>
+                    <rect x="7" y="17.5" width="5" height="3" rx="1.5" fill="currentColor" fill-opacity="0.3"></rect>
+                  </svg>
+                </span>
+                <span class="sidebar-item-label">Roadmaps</span>
+                <span class="sidebar-badge" id="sidebar-badge-roadmaps">0</span>
+              </div>
+
+              <!-- Cycles Nav Item (Linear Sprints Engine) -->
+              <div class="sidebar-nav-item" id="nav-item-cycles" data-nav-view="cycles" title="Cycles / Sprints (Linear Standard)">
+                <span class="sidebar-icon">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="10" stroke-dasharray="5 3"></circle>
+                    <path d="M12 6v6l4 2"></path>
+                  </svg>
+                </span>
+                <span class="sidebar-item-label">Cycles</span>
+                <span class="sidebar-badge linear-cycle-badge" id="sidebar-badge-cycles">Cycle 1</span>
+              </div>
+
+              <!-- Insights & Analytics Nav Item (Linear Insights Engine) -->
+              <div class="sidebar-nav-item" id="nav-item-insights" data-nav-view="insights" title="Insights &amp; Analytics (Linear Standard)">
+                <span class="sidebar-icon">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="18" y1="20" x2="18" y2="10"></line>
+                    <line x1="12" y1="20" x2="12" y2="4"></line>
+                    <line x1="6" y1="20" x2="6" y2="14"></line>
+                  </svg>
+                </span>
+                <span class="sidebar-item-label">Insights</span>
+                <span class="sidebar-badge linear-pulse-badge" id="sidebar-badge-insights" style="font-size: 10.5px; padding: 2px 7px;">Live</span>
+              </div>
+
+              <!-- All Tasks Nav Item -->
+              <div class="sidebar-nav-item" id="nav-item-all-tasks" data-nav-view="allTasks" title="All Tasks">
+                <span class="sidebar-icon">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path>
+                    <rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect>
+                  </svg>
+                </span>
+                <span class="sidebar-item-label">All Tasks</span>
+                <span class="sidebar-badge" id="sidebar-badge-all-tasks">0</span>
+              </div>
+
+              <!-- GitHub Hub & AI Nav Item -->
+              <div class="sidebar-nav-item" id="nav-item-github-hub" data-nav-view="githubHub" title="GitHub Hub & AI Export">
+                <span class="sidebar-icon">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                    <path fill-rule="evenodd" clip-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"/>
+                  </svg>
+                </span>
+                <span class="sidebar-item-label">GitHub &amp; AI</span>
+              </div>
+            </div>
+
+            <!-- Navigation Tree: Folders Section -->
+            <div class="sidebar-section-header">
+              <span>Folders</span>
+              <button type="button" class="sidebar-header-btn" id="btn-sidebar-new-folder" title="New Folder">+</button>
+            </div>
+
+            <div class="sidebar-nav-tree" id="sidebar-folders-tree">
+              <!-- Rendered dynamically by app.js (Local Projects, GitHub Repositories, Custom Folders) -->
+            </div>
+          </aside>
+
+          <!-- 2. RIGHT DETAIL PANE (FolderDetailView / ProjectTaskPanel / TaskListView) -->
+          <div class="pwa-detail-pane" id="pwa-detail-pane">
+            <!-- Detail Header Bar -->
+            <div class="detail-header-bar">
+              <div class="detail-header-left">
+                <button type="button" class="sidebar-toggle-btn" id="sidebar-toggle-btn" title="Toggle Sidebar">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                    <line x1="9" y1="3" x2="9" y2="21"></line>
+                  </svg>
+                </button>
+                <button type="button" class="detail-back-btn" id="detail-back-btn" title="Back">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"></polyline></svg>
+                  <span id="detail-back-label">Folders</span>
+                </button>
+                <div class="detail-title-group">
+                  <h2 class="detail-title" id="detail-header-title">Local</h2>
+                  <span class="apple-badge" id="detail-header-badge" style="display: none;"></span>
+                </div>
+              </div>
+
+              <div class="detail-header-actions" id="detail-header-actions">
+                <button type="button" class="apple-btn" id="btn-add-task" title="New Task (⌘N)">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                  <span>New Task</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Dynamic Detail Content Area -->
+            <div class="detail-content-body" id="detail-content-body">
+              <!-- Dynamically populated by app.js: FolderDetail, ProjectTasks, AllTasks, GitHubHub -->
+            </div>
+          </div>
+        </div>
+      </section>
+
+
+      <!-- ========================================================= -->
+      <!-- VIEW 2: SIGN IN (LINEAR DARK AESTHETIC & APPLE HIG)        -->
+      <!-- ========================================================= -->
+      <section id="signin-section">
+        <div class="auth-wrapper" style="min-height: 480px; padding: 28px 16px;">
+          <!-- Branding Header -->
+          <div class="auth-branding" style="margin-bottom: 24px; text-align: center;">
+            <div style="margin-bottom: 14px;">
+              <img src="icon.png" alt="ProgList Icon" width="68" height="68" style="border-radius: 16px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);">
+            </div>
+            <h1 class="apple-title" style="font-size: 28px; font-weight: 700; letter-spacing: -0.03em; margin: 0 0 8px 0; color: #f7f8f8;">ProgList</h1>
+            <p class="auth-target-pitch" style="font-size: 14.5px; line-height: 1.5; color: #f1f5f9; max-width: 520px; margin: 0 auto; font-weight: 500;">
+              For solo developers who want a native Mac and iPhone task manager that stays in sync with their GitHub repos.
+            </p>
+            <p class="auth-differentiator" style="font-size: 13px; line-height: 1.5; color: #94a3b8; max-width: 520px; margin: 4px auto 0 auto; font-weight: 400;">
+              No subscription. No server. Free forever.
+            </p>
+          </div>
+
+          <!-- Main Content Layout (Product Preview Visual Beside/Above Card) -->
+          <div class="auth-columns-layout">
+            <!-- Product Preview Column (Visual on Screen 1) -->
+            <div class="auth-preview-column">
+              <div class="mac-preview-frame">
+                <div class="mac-preview-titlebar">
+                  <span class="preview-dot dot-red"></span>
+                  <span class="preview-dot dot-yellow"></span>
+                  <span class="preview-dot dot-green"></span>
+                  <span class="preview-titlebar-text">ProgList Desktop</span>
+                </div>
+                <img src="preview.png" alt="ProgList Desktop App Workspace" class="preview-screenshot-img" loading="eager">
+              </div>
+              <p class="preview-caption">
+                Apple HIG native workspace with Linear task management and real-time GitHub sync.
+              </p>
+            </div>
+
+            <!-- Authentication Card Column -->
+            <div class="auth-card-column">
+              <!-- Main Authentication Card (Linear Minimalist Standard) -->
+              <div class="apple-card auth-card linear-card">
+                
+                <!-- Card Header: Sign In -->
+                <div class="auth-card-header" style="margin-bottom: 18px; text-align: center;">
+                  <h2 class="apple-title" style="font-size: 20px; font-weight: 600; margin: 0; color: #f7f8f8; letter-spacing: -0.02em;">Get started with ProgList</h2>
+                </div>
+
+                <!-- 1. PRIMARY ACTION: One Big Prominent Action (Continue with GitHub) -->
+                <div class="auth-primary-action-wrap" style="margin-bottom: 14px;">
+                  <button type="button" class="auth-btn-provider linear-btn auth-btn-github auth-btn-primary-large" id="btn-auth-github" title="Continue with GitHub" style="width: 100%; height: 46px; font-size: 15px; font-weight: 600; background: #ffffff; color: #0f172a; border-radius: 8px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25); display: flex; align-items: center; justify-content: center; gap: 8px;">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                      <path fill-rule="evenodd" clip-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"/>
+                    </svg>
+                    <span>Continue with GitHub</span>
+                  </button>
+                  <p style="font-size: 11.5px; color: #94a3b8; margin: 10px 0 0 0; text-align: center; display: flex; align-items: center; justify-content: center; gap: 6px; flex-wrap: wrap;">
+                    <img src="https://github.com/trialuvu.png?size=40" alt="Triantafyllos" width="18" height="18" style="border-radius: 50%; object-fit: cover; border: 1px solid rgba(255, 255, 255, 0.2);" onerror="this.style.display='none'">
+                    <span>Built by <a href="https://github.com/trialuvu" target="_blank" rel="noopener" style="color: #e2e8f0; font-weight: 500; text-decoration: underline;">Triantafyllos</a>. <a href="https://github.com/trialuvu/ProgList" target="_blank" rel="noopener" style="color: #93c5fd; text-decoration: underline;">Open source on GitHub</a><span id="screen1-github-stars" style="display: none; margin-left: 4px; color: #fbbf24; font-weight: 600;"></span>.</span>
+                  </p>
+                </div>
+
+                <!-- Collapsed Alternative Sign-In Toggle Link -->
+                <div style="text-align: center; margin-bottom: 10px;">
+                  <button type="button" id="btn-toggle-alt-auth" style="background: none; border: none; font-size: 12px; color: #94a3b8; cursor: pointer; text-decoration: underline; padding: 4px 6px;">
+                    or sign in another way
+                  </button>
+                </div>
+
+                <!-- Hidden Secondary Providers: Google, Apple & Email -->
+                <div id="alt-auth-container" style="display: none; margin-bottom: 12px;">
+                  <div class="auth-secondary-row" style="display: flex; gap: 8px; width: 100%; margin-bottom: 10px;">
+                    <button type="button" class="auth-btn-provider linear-btn auth-btn-secondary-compact" id="btn-auth-google" title="Continue with Google" style="flex: 1; height: 34px; min-height: 34px; font-size: 12px; font-weight: 500; display: inline-flex; align-items: center; justify-content: center; gap: 6px; border-radius: 8px; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1);">
+                      <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true">
+                        <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.66-5.17 3.66-9.17z"/>
+                        <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.1-6.72-4.93H1.25v3.15C3.26 21.36 7.34 24 12 24z"/>
+                        <path fill="#FBBC05" d="M5.28 14.27c-.25-.72-.38-1.49-.38-2.27s.14-1.55.38-2.27V6.58H1.25C.45 8.18 0 9.99 0 12s.45 3.82 1.25 5.42l4.03-3.15z"/>
+                        <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.34 0 3.26 2.64 1.25 6.58l4.03 3.15c.95-2.83 3.6-4.98 6.72-4.98z"/>
+                      </svg>
+                      <span>Google</span>
+                    </button>
+
+                    <button type="button" class="auth-btn-provider linear-btn auth-btn-secondary-compact" id="btn-auth-apple" title="Continue with Apple" style="flex: 1; height: 34px; min-height: 34px; font-size: 12px; font-weight: 500; display: inline-flex; align-items: center; justify-content: center; gap: 6px; border-radius: 8px; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1);">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                        <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.97 6.37c.62-.75 1.04-1.8 0.93-2.85-.9.04-1.99.6-2.63 1.35-.56.65-1.06 1.71-.92 2.73 1.01.08 2.02-.48 2.62-1.23"/>
+                      </svg>
+                      <span>Apple</span>
+                    </button>
+
+                    <button type="button" class="auth-btn-provider linear-btn auth-btn-secondary-compact auth-toggle-email-btn" id="btn-toggle-email-auth" title="Sign in with email" style="flex: 1; height: 34px; min-height: 34px; font-size: 12px; font-weight: 500; display: inline-flex; align-items: center; justify-content: center; gap: 6px; border-radius: 8px; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1); color: #cbd5e1;">
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="20" height="16" x="2" y="4" rx="2"></rect><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"></path></svg>
+                      <span>Email</span>
+                    </button>
+                  </div>
+
+                  <!-- Username / Email & Password Form (Hidden by default behind toggle button) -->
+                  <form id="form-auth-credentials" style="display: none; flex-direction: column; gap: 10px;">
+                    <div style="display: flex; flex-direction: column; gap: 4px; text-align: left;">
+                      <label for="auth-identity-input" style="font-size: 11.5px; font-weight: 500; color: #94a3b8; margin-left: 1px;">Email or Username</label>
+                      <input type="text" class="apple-input linear-input" id="auth-identity-input" placeholder="e.g. name@domain.com" autocomplete="username">
+                    </div>
+                    
+                    <div style="display: flex; flex-direction: column; gap: 4px; text-align: left;">
+                      <label for="auth-password-input" style="font-size: 11.5px; font-weight: 500; color: #94a3b8; margin-left: 1px;">Password</label>
+                      <input type="password" class="apple-input linear-input" id="auth-password-input" placeholder="••••••••" autocomplete="current-password">
+                    </div>
+
+                    <button type="submit" class="apple-btn linear-submit-btn" id="btn-auth-credentials-submit" style="margin-top: 2px;">
+                      <span>Sign In</span>
+                    </button>
+                  </form>
+                </div>
+
+                <div class="auth-demo-banner" style="text-align: center; margin-top: 4px;">
+                  <a href="javascript:void(0)" id="btn-explore-demo-workspace" class="btn-demo-link" style="font-size: 12px; color: #94a3b8; text-decoration: underline;">
+                    <span>Explore interactive demo workspace &rarr;</span>
+                  </a>
+                </div>
+
+              </div>
+            </div>
+          </div>
+
+          <!-- Back to Tasks link (Only displayed if already authenticated) -->
+          <div class="auth-footer-nav" id="signin-footer-nav" style="display: none; margin-top: 12px; text-align: center;">
+            <a href="javascript:void(0)" id="btn-back-to-app-from-signin" class="auth-guest-link" style="font-size: 12px; color: #94a3b8;" onmouseover="this.style.color='#cbd5e1'" onmouseout="this.style.color='#94a3b8'">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
+              <span>Back to workspace</span>
+            </a>
+          </div>
+
+          <!-- Secondary Section Below the Fold: Native Downloads & Features Link -->
+          <div class="landing-downloads-section" style="margin-top: 40px; padding-top: 24px; border-top: 1px solid rgba(255, 255, 255, 0.08); text-align: center;">
+            <p style="font-size: 12px; color: #94a3b8; margin: 0 0 12px 0;">Prefer the native app?</p>
+            <div class="native-store-badges-row" style="display: inline-flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; margin-bottom: 16px;">
+              <a href="https://github.com/trialuvu/ProgList/releases/latest" class="native-app-badge-btn" target="_blank" rel="noopener" style="display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 14px; border-radius: 8px; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.1); color: #cbd5e1; text-decoration: none; font-size: 12px; font-weight: 500; transition: all 0.15s ease;" title="Direct Mac App Download">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.97 6.37c.58-.7.97-1.68.86-2.66-.84.03-1.85.56-2.45 1.26-.53.61-.99 1.59-.87 2.54.93.07 1.88-.44 2.46-1.14z"/></svg>
+                <span>Download Mac App</span>
+              </a>
+              <a href="https://github.com/trialuvu/ProgList/releases" class="native-app-badge-btn" target="_blank" rel="noopener" style="display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 14px; border-radius: 8px; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.1); color: #cbd5e1; text-decoration: none; font-size: 12px; font-weight: 500; transition: all 0.15s ease;" title="Download iOS App">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg>
+                <span>App Store for iOS</span>
+              </a>
+            </div>
+            <div class="landing-page-footer" style="text-align: center;">
+              <a href="#showcase" id="view-showcase-btn" style="font-size: 12.5px; color: #93c5fd; text-decoration: underline; white-space: nowrap;">Explore Features &amp; Architecture &rarr;</a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+
+      <!-- ========================================================= -->
+      <!-- VIEW 3: SHOWCASE & ARCHITECTURE PRESENTATION              -->
+      <!-- ========================================================= -->
+      <section id="showcase-section" style="display: none;">
+        <!-- 1. Hero Presentation Section -->
+        <div class="hero-section">
+          <div class="app-icon-wrap">
+            <img src="icon.png" alt="ProgList App Icon" class="app-icon-img" width="96" height="96">
+          </div>
+
+          <div class="hero-meta">
+            <div class="hero-title-row" style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+              <h1 class="hero-title apple-title">ProgList</h1>
+              <span class="apple-badge">macOS &bull; iOS &bull; PWA</span>
+              <a href="https://github.com/trialuvu/ProgList/commits/main" class="apple-badge badge-neutral github-activity-badge" target="_blank" rel="noopener" style="text-decoration: none;" title="View recent commits on GitHub">
+                <span style="width: 7px; height: 7px; border-radius: 50%; background: #22c55e; display: inline-block; box-shadow: 0 0 6px rgba(34, 197, 94, 0.6);"></span>
+                <span>Last updated 3 days ago</span>
+              </a>
+            </div>
+            <p class="hero-subtitle apple-subtitle">
+              Native macOS and iOS apps paired with an installable PWA, built to keep local tasks and GitHub issues in sync without third-party servers.
+            </p>
+            <div class="hero-actions">
+              <a href="https://github.com/trialuvu/ProgList" class="apple-btn" target="_blank" rel="noopener">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
+                <span>View on GitHub</span>
+              </a>
+              <button type="button" class="apple-btn apple-btn-secondary" id="btn-back-to-app-from-showcase">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path><rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect></svg>
+                <span>Open PWA App</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. Core Product Capabilities & Benefits (Item 3: Lead with GitHub Sync Hero + Compact Supporting Cards) -->
+        <div style="margin-top: 28px;">
+          <div class="section-header" style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 8px;">
+            <h2 class="apple-title" style="display: flex; align-items: center; gap: 8px; font-size: 15px; margin: 0;">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 2 7 12 12 22 7 12 2"></polygon><polyline points="2 17 12 22 22 17"></polyline><polyline points="2 12 12 17 22 12"></polyline></svg>
+              <span>Key Features &amp; Benefits</span>
+            </h2>
+            <a href="https://github.com/trialuvu/ProgList/releases" target="_blank" rel="noopener" class="apple-badge badge-neutral features-activity-badge version-changelog-link" style="text-decoration: underline; text-underline-offset: 2px;" title="View release notes and changelog on GitHub">
+              <span style="width: 7px; height: 7px; border-radius: 50%; background: #22c55e; display: inline-block; box-shadow: 0 0 6px rgba(34, 197, 94, 0.6);"></span>
+              <span>Version 2.3 &bull; Production Release</span>
+              <span style="color: var(--accent-blue); font-weight: 600;">Changelog &nearr;</span>
+            </a>
+          </div>
+          <p class="apple-subtitle" style="font-size: 13px; margin: 0 0 12px 0; color: var(--text-muted);">
+            GitHub's own app is online-only and built for PR reviews. ProgList gives you offline-first speed, device-to-device sync, and a Linear-style task workflow.
+          </p>
+          <div id="showcase-social-proof-row" style="margin: 0 0 16px 0;">
+            <blockquote class="apple-card" style="margin: 0; padding: 14px 16px; border-left: 3px solid var(--accent-blue); display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;">
+              <div style="display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1;">
+                <img src="https://github.com/trialuvu.png?size=48" alt="Triantafyllos" width="28" height="28" style="border-radius: 50%; object-fit: cover; flex-shrink: 0; border: 1px solid var(--border-subtle);" onerror="this.style.display='none'">
+                <p style="margin: 0; font-size: 13px; color: var(--text-primary); line-height: 1.45;">
+                  "I got tired of switching between Xcode, GitHub tabs, and bloated subscription task apps just to see what I needed to ship next. I wanted something instant that stays out of my way."
+                  <span style="display: block; font-size: 11.5px; color: var(--text-muted); margin-top: 2px;">Triantafyllos, creator of ProgList</span>
+                </p>
+              </div>
+              <a href="https://github.com/trialuvu/ProgList" target="_blank" rel="noopener" class="apple-badge badge-neutral" id="showcase-star-badge" style="text-decoration: none; display: none; align-items: center; gap: 5px; flex-shrink: 0;">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="#eab308" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+                <span id="showcase-star-count-text"></span>
+              </a>
+            </blockquote>
+          </div>
+
+          <!-- Hero Feature: Two-Way GitHub Sync -->
+          <div class="apple-card feature-hero-card" style="margin-bottom: 16px; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 20px; align-items: center;">
+            <div>
+              <div class="panel-card-header" style="margin-bottom: 10px;">
+                <div class="icon-box"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" clip-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"/></svg></div>
+                <h3 class="apple-title" style="font-size: 16px; margin: 0;">Turn GitHub issues into tasks</h3>
+              </div>
+              <p class="apple-subtitle" style="font-size: 13.5px; line-height: 1.55; margin-bottom: 10px;">
+                Two-way GitHub Issues sync with instant local peer-to-peer pairing. Import, track, and complete GitHub issues directly from your Mac or iPhone.
+              </p>
+              <span class="tech-detail-sub" style="font-size: 12.5px; font-weight: 500; color: var(--accent-blue);">
+                Close an issue here and it closes on GitHub automatically
+              </span>
+            </div>
+            <div class="feature-hero-media" style="border-radius: 10px; overflow: hidden; border: 1px solid var(--border-subtle); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);">
+              <img src="preview.png" alt="ProgList GitHub Two-Way Sync Workspace" style="width: 100%; height: auto; display: block;">
+            </div>
+          </div>
+
+          <!-- Smaller Supporting Features Grid (4 compact cards) -->
+          <div class="grid-2col feature-compact-grid">
+            <div class="apple-card" style="padding: 16px;">
+              <div class="panel-card-header">
+                <div class="icon-box" style="width: 28px; height: 28px;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg></div>
+                <h3 class="apple-title" style="font-size: 13px; margin: 0;">Works offline, always fast</h3>
+              </div>
+              <p class="apple-subtitle" style="font-size: 12px; margin-bottom: 0;">
+                Your tasks open instantly, with or without internet.
+              </p>
+            </div>
+
+            <div class="apple-card" style="padding: 16px;">
+              <div class="panel-card-header">
+                <div class="icon-box" style="width: 28px; height: 28px;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"></path></svg></div>
+                <h3 class="apple-title" style="font-size: 13px; margin: 0;">Syncs seamlessly across devices</h3>
+              </div>
+              <p class="apple-subtitle" style="font-size: 12px; margin-bottom: 0;">
+                Pick up right where you left off on your phone or laptop.
+              </p>
+            </div>
+
+            <div class="apple-card" style="padding: 16px;">
+              <div class="panel-card-header">
+                <div class="icon-box" style="width: 28px; height: 28px;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12.55a11 11 0 0 1 14.08 0"></path><path d="M1.42 9a16 16 0 0 1 21.16 0"></path><path d="M8.53 16.11a6 6 0 0 1 6.95 0"></path><line x1="12" y1="20" x2="12.01" y2="20"></line></svg></div>
+                <h3 class="apple-title" style="font-size: 13px; margin: 0;">Instant Mac and iPhone pairing</h3>
+              </div>
+              <p class="apple-subtitle" style="font-size: 12px; margin-bottom: 0;">
+                Updates transfer between your devices in the same room with zero setup.
+              </p>
+            </div>
+
+            <div class="apple-card" style="padding: 16px;">
+              <div class="panel-card-header">
+                <div class="icon-box" style="width: 28px; height: 28px;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="10" rx="2"></rect><circle cx="12" cy="5" r="2"></circle><path d="M12 7v4"></path><line x1="8" y1="16" x2="8.01" y2="16"></line><line x1="16" y1="16" x2="16.01" y2="16"></line></svg></div>
+                <h3 class="apple-title" style="font-size: 13px; margin: 0;">Export context for AI workflows</h3>
+              </div>
+              <p class="apple-subtitle" style="font-size: 12px; margin-bottom: 0;">
+                Copies your active tasks as a markdown list to your clipboard, ready to paste into Claude or ChatGPT.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. Keyboard Ergonomics 1-Line Summary Banner (Item 4) -->
+        <div class="apple-card shortcuts-summary-banner" style="margin-top: 24px; padding: 14px 18px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;">
+          <span class="apple-title" style="font-size: 13.5px; font-weight: 500; margin: 0;">Full keyboard ergonomics, including a Command Palette.</span>
+          <a href="javascript:void(0)" id="btn-view-shortcuts-detail" style="font-size: 12.5px; color: var(--accent-blue); text-decoration: underline; font-weight: 500;">View shortcut reference &rarr;</a>
+        </div>
+
+        <!-- Collapsible Shortcuts Detail (Tucked out of main marketing flow) -->
+        <div class="apple-card" id="shortcuts-detail-container" style="display: none; margin-top: 14px; padding: 16px;">
+          <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;">
+            <span class="apple-title" style="font-size: 13.5px; font-weight: 600; margin: 0;">Keyboard Shortcuts Reference</span>
+            <button type="button" id="btn-close-shortcuts-detail" style="background: none; border: none; color: var(--accent-blue); font-size: 12.5px; font-weight: 500; cursor: pointer; text-decoration: underline;">Hide</button>
+          </div>
+          <div class="shortcuts-grid">
+            <div class="shortcut-item">
+              <span class="shortcut-label">Command Palette</span>
+              <span class="shortcut-key">⌘K</span>
+            </div>
+            <div class="shortcut-item">
+              <span class="shortcut-label">New Task</span>
+              <span class="shortcut-key">⌘N</span>
+            </div>
+            <div class="shortcut-item">
+              <span class="shortcut-label">Focus Search</span>
+              <span class="shortcut-key">⌘F</span>
+            </div>
+            <div class="shortcut-item">
+              <span class="shortcut-label">Sync Now</span>
+              <span class="shortcut-key">⌘R</span>
+            </div>
+            <div class="shortcut-item">
+              <span class="shortcut-label">List View</span>
+              <span class="shortcut-key">⌘1</span>
+            </div>
+            <div class="shortcut-item">
+              <span class="shortcut-label">Board View</span>
+              <span class="shortcut-key">⌘2</span>
+            </div>
+            <div class="shortcut-item">
+              <span class="shortcut-label">Close / Clear</span>
+              <span class="shortcut-key">Esc</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4. Features Section Bottom Call to Action -->
+        <div class="apple-card features-bottom-cta" style="margin-top: 28px; text-align: center; padding: 28px 20px;">
+          <h3 class="apple-title" style="font-size: 18px; margin: 0 0 6px 0;">Close an issue here, it closes on GitHub. Free, forever.</h3>
+          <p class="apple-subtitle" style="font-size: 13.5px; margin: 0 auto 18px auto; max-width: 440px;">
+            Connect your repositories in seconds with your GitHub account.
+          </p>
+          <button type="button" class="showcase-github-cta-btn" id="btn-showcase-bottom-github">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path fill-rule="evenodd" clip-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"/>
+            </svg>
+            <span>Continue with GitHub</span>
+          </button>
+        </div>
+      </section>
+    </div>
+
+</main>
+
+  <!-- ========================================================= -->
+  <!-- MODAL: NEW TASK SHEET (Linear-Style Quick Task Creator)    -->
+  <!-- ========================================================= -->
+  <div class="modal-overlay" id="new-task-modal" role="dialog" aria-modal="true" aria-labelledby="modal-new-title">
+    <div class="modal-sheet linear-modal-sheet">
+      <!-- Mobile Bottom Sheet Drag Handle Pill -->
+      <div class="mobile-drag-handle-pill" aria-hidden="true" title="Drag or tap to close"></div>
+
+      <div class="linear-modal-header">
+        <div class="linear-modal-context">
+          <span class="linear-context-badge">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+            <span id="modal-new-title">New Task</span>
+          </span>
+          <span class="linear-shortcut-hint" title="Press 'C' to open anytime">C</span>
+        </div>
+        <button type="button" class="modal-close-btn" id="btn-close-new-modal" aria-label="Close" title="Close (Esc)">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+      <form id="form-new-task">
+        <div class="linear-modal-body">
+          <input type="text" class="linear-title-input" id="new-task-title" required placeholder="Task title..." autocomplete="off">
+
+          <!-- Linear AI Duplicate Detection Hint Banner -->
+          <div class="linear-duplicate-hint" id="new-task-duplicate-hint" style="display: none;" role="status">
+            <div class="duplicate-hint-icon">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+            </div>
+            <span class="duplicate-hint-text">
+              Similar task already exists: <strong id="duplicate-hint-title" class="duplicate-clickable-title">...</strong>
+            </span>
+            <button type="button" class="duplicate-view-btn" id="btn-view-duplicate-task" title="View existing task (1 click)">
+              <span>View</span>
+              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"></polyline></svg>
+            </button>
+            <button type="button" class="duplicate-dismiss-btn" id="btn-dismiss-duplicate-hint" title="Dismiss" aria-label="Dismiss">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+            </button>
+          </div>
+
+          <!-- Description Section with AI Auto-Breakdown Toolbar -->
+          <div class="linear-desc-section">
+            <div class="linear-desc-toolbar">
+              <span class="linear-desc-label">Description &amp; Checklist</span>
+              <button type="button" class="linear-ai-breakdown-btn" id="btn-ai-auto-breakdown" title="Auto-breakdown task into subtasks using AI">
+                <svg class="ai-sparkle-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/>
+                  <path d="M5 3v4"/>
+                  <path d="M19 17v4"/>
+                </svg>
+                <span class="ai-breakdown-text">Auto-breakdown</span>
+              </button>
+            </div>
+            <textarea class="linear-desc-textarea" id="new-task-details" placeholder="Add description, notes, or checklist (- [ ] task)..."></textarea>
+          </div>
+        </div>
+
+        <!-- Sticky Bottom Controls Dock (Desktop Flow & Mobile Keyboard-Safe Sticky Bar) -->
+        <div class="linear-modal-bottom-dock">
+          <div class="linear-sticky-bar">
+            <!-- Inline Property Pills Bar -->
+            <div class="linear-pills-bar">
+              <!-- Active Project Binding (Hidden) -->
+              <input type="hidden" id="new-task-project" name="project" value="">
+
+              <!-- Status Pill -->
+              <div class="apple-picker-wrapper property-pill-wrapper" data-picker="new-task-status">
+                <input type="hidden" id="new-task-status" name="status" value="pending">
+                <button type="button" class="property-pill apple-picker-trigger" id="new-task-status-trigger" aria-haspopup="listbox" aria-expanded="false" title="Change Status">
+                  <span class="property-pill-icon apple-picker-icon" style="color: var(--apple-orange);">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                  </span>
+                  <span class="property-pill-label apple-picker-label">Pending</span>
+                  <svg class="property-pill-chevron apple-picker-chevron" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                </button>
+                <div class="apple-picker-dropdown" role="listbox">
+                  <div class="apple-picker-option selected" data-value="pending" role="option">
+                    <span class="option-icon" style="color: var(--apple-orange);"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg></span>
+                    <span class="option-label">Pending</span>
+                    <svg class="option-check" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                  </div>
+                  <div class="apple-picker-option" data-value="inProgress" role="option">
+                    <span class="option-icon" style="color: var(--accent-blue);"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polygon points="10 8 16 12 10 16 10 8" fill="currentColor"></polygon></svg></span>
+                    <span class="option-label">In Progress</span>
+                    <svg class="option-check" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                  </div>
+                  <div class="apple-picker-option" data-value="completed" role="option">
+                    <span class="option-icon" style="color: var(--apple-green);"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="9 12 12 15 16 10"></polyline></svg></span>
+                    <span class="option-label">Completed</span>
+                    <svg class="option-check" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Priority Pill -->
+              <div class="apple-picker-wrapper property-pill-wrapper" data-picker="new-task-priority">
+                <input type="hidden" id="new-task-priority" name="priority" value="low">
+                <button type="button" class="property-pill apple-picker-trigger" id="new-task-priority-trigger" aria-haspopup="listbox" aria-expanded="false" title="Change Priority">
+                  <span class="property-pill-icon apple-picker-icon" style="color: var(--text-muted);">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><polyline points="19 12 12 19 5 12"></polyline></svg>
+                  </span>
+                  <span class="property-pill-label apple-picker-label">Low</span>
+                  <svg class="property-pill-chevron apple-picker-chevron" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                </button>
+                <div class="apple-picker-dropdown" role="listbox">
+                  <div class="apple-picker-option selected" data-value="low" role="option">
+                    <span class="option-icon" style="color: var(--text-muted);"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><polyline points="19 12 12 19 5 12"></polyline></svg></span>
+                    <span class="option-label">Low</span>
+                    <svg class="option-check" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                  </div>
+                  <div class="apple-picker-option" data-value="high" role="option">
+                    <span class="option-icon" style="color: var(--apple-orange);"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"></line><polyline points="5 12 12 5 19 12"></polyline></svg></span>
+                    <span class="option-label">High</span>
+                    <svg class="option-check" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                  </div>
+                  <div class="apple-picker-option" data-value="urgent" role="option">
+                    <span class="option-icon" style="color: var(--apple-red);"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg></span>
+                    <span class="option-label">Urgent</span>
+                    <svg class="option-check" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Category Pill -->
+              <div class="apple-picker-wrapper property-pill-wrapper" data-picker="new-task-category">
+                <input type="hidden" id="new-task-category" name="category" value="feature">
+                <button type="button" class="property-pill apple-picker-trigger" id="new-task-category-trigger" aria-haspopup="listbox" aria-expanded="false" title="Change Category">
+                  <span class="property-pill-icon apple-picker-icon" style="color: var(--apple-purple);">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/><path d="M5 3v4"/><path d="M19 17v4"/></svg>
+                  </span>
+                  <span class="property-pill-label apple-picker-label">Feature</span>
+                  <svg class="property-pill-chevron apple-picker-chevron" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                </button>
+                <div class="apple-picker-dropdown" role="listbox">
+                  <div class="apple-picker-option selected" data-value="feature" role="option">
+                    <span class="option-icon" style="color: var(--apple-purple);"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/><path d="M5 3v4"/><path d="M19 17v4"/></svg></span>
+                    <span class="option-label">Feature</span>
+                    <svg class="option-check" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                  </div>
+                  <div class="apple-picker-option" data-value="fix" role="option">
+                    <span class="option-icon" style="color: var(--accent-blue);"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg></span>
+                    <span class="option-label">Fix</span>
+                    <svg class="option-check" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                  </div>
+                  <div class="apple-picker-option" data-value="bug" role="option">
+                    <span class="option-icon" style="color: var(--apple-red);"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="8" height="14" x="8" y="6" rx="4"/><path d="m19 7-3 2"/><path d="m5 7 3 2"/><path d="m19 19-3-2"/><path d="m5 19 3-2"/><path d="M20 13h-4"/><path d="M4 13h4"/><path d="m10 4 1 2"/><path d="m14 4-1 2"/></svg></span>
+                    <span class="option-label">Bug</span>
+                    <svg class="option-check" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                  </div>
+                  <div class="apple-picker-option" data-value="note" role="option">
+                    <span class="option-icon" style="color: var(--apple-orange);"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8Z"/><path d="M15 3v5h5"/><path d="M8 13h8"/><path d="M8 17h5"/></svg></span>
+                    <span class="option-label">Note</span>
+                    <svg class="option-check" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Cycle Pill (Linear Sprints Engine) -->
+              <div class="apple-picker-wrapper property-pill-wrapper" data-picker="new-task-cycle">
+                <input type="hidden" id="new-task-cycle" name="cycle" value="">
+                <button type="button" class="property-pill apple-picker-trigger" id="new-task-cycle-trigger" aria-haspopup="listbox" aria-expanded="false" title="Assign to Cycle">
+                  <span class="property-pill-icon apple-picker-icon" style="color: var(--linear-accent);">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10" stroke-dasharray="5 3"></circle><path d="M12 6v6l4 2"></path></svg>
+                  </span>
+                  <span class="property-pill-label apple-picker-label">Cycle 1</span>
+                  <svg class="property-pill-chevron apple-picker-chevron" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                </button>
+                <div class="apple-picker-dropdown" id="new-task-cycle-dropdown" role="listbox">
+                  <!-- Dynamically populated with Cycles by app.js -->
+                </div>
+              </div>
+            </div>
+
+            <!-- Mobile Quick Create Button (pinned on the right on mobile) -->
+            <button type="submit" class="linear-create-btn linear-mobile-create-btn" id="btn-submit-new-task-mobile" aria-label="Create Task">
+              <span>Create</span>
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
+            </button>
+          </div>
+
+          <!-- Footer Bar: Toggles & Desktop Submit Button -->
+          <div class="linear-modal-footer">
+            <div class="linear-modal-footer-toggles">
+              <label class="linear-toggle-control" for="new-task-create-more">
+                <input type="checkbox" id="new-task-create-more">
+                <span class="linear-toggle-track">
+                  <span class="linear-toggle-thumb"></span>
+                </span>
+                <span class="linear-toggle-label">Create more</span>
+              </label>
+
+              <label class="linear-toggle-control" for="new-task-is-triage" title="Queue as unprocessed incoming request in Triage">
+                <input type="checkbox" id="new-task-is-triage">
+                <span class="linear-toggle-track">
+                  <span class="linear-toggle-thumb"></span>
+                </span>
+                <span class="linear-toggle-label">Inbox</span>
+              </label>
+            </div>
+
+            <button type="submit" class="linear-create-btn linear-desktop-create-btn" id="btn-submit-new-task">
+              <span>Create Task</span>
+              <kbd class="linear-kbd">⌘↵</kbd>
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+    <!-- ========================================================= -->
+  <!-- LINEAR TASK DETAIL SLIDE-OVER DRAWER                      -->
+  <!-- ========================================================= -->
+  <div class="task-drawer-overlay modal-overlay slide-over-overlay" id="edit-task-modal" role="dialog" aria-modal="true" aria-label="Task Detail">
+    <aside class="task-detail-drawer slide-over-sheet" id="task-detail-drawer">
+      <!-- Drawer Header Bar (Desktop & Mobile) -->
+      <header class="drawer-header">
+        <!-- Desktop Header Content (hidden on < 768px) -->
+        <div class="drawer-header-desktop">
+          <div class="drawer-header-left">
+            <div class="drawer-breadcrumb-pill" id="drawer-project-pill" title="Project / Repository">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>
+              <span id="drawer-project-badge-text">trialuvu/ProgList</span>
+            </div>
+            <div class="drawer-identifier-pill" id="drawer-identifier-pill" title="Linear Issue Identifier • Click to copy Git branch">
+              <span id="drawer-identifier-code">PROG-101</span>
+              <button type="button" class="drawer-identifier-copy-btn" id="drawer-btn-identifier-copy" title="Copy Git Branch">
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="6" y1="3" x2="6" y2="15"></line><circle cx="18" cy="6" r="3"></circle><circle cx="6" cy="18" r="3"></circle><path d="M18 9a9 9 0 0 1-9 9"></path></svg>
+              </button>
+            </div>
+            <div class="drawer-issue-pill" id="edit-task-issue-badge" style="display: none;">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+              <span id="drawer-issue-badge-text">#0</span>
+            </div>
+          </div>
+
+          <div class="drawer-header-actions">
+            <button type="button" class="drawer-icon-btn" id="drawer-btn-copy-branch" title="Copy Git Branch (git checkout -b ...)" aria-label="Copy Git Branch">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="6" y1="3" x2="6" y2="15"></line><circle cx="18" cy="6" r="3"></circle><circle cx="6" cy="18" r="3"></circle><path d="M18 9a9 9 0 0 1-9 9"></path></svg>
+            </button>
+            <button type="button" class="drawer-icon-btn" id="drawer-btn-copy-md" title="Copy Markdown reference" aria-label="Copy Markdown reference">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+            </button>
+            <button type="button" class="drawer-icon-btn drawer-btn-delete" id="btn-delete-task" title="Delete Task" aria-label="Delete Task">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+            </button>
+            <button type="button" class="drawer-icon-btn drawer-btn-close modal-close-btn" id="btn-close-edit-modal" title="Close Drawer (Esc)" aria-label="Close Drawer">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+              <span class="drawer-esc-hint">Esc</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Mobile Top Navigation Bar (< 768px): Sticky Header, < Back left, PROG-101 center, ... right -->
+        <div class="drawer-header-mobile">
+          <!-- Left: Big "< Back" button -->
+          <button type="button" class="drawer-mobile-btn-back modal-close-btn" id="drawer-mobile-btn-back" aria-label="Back to tasks">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+            <span>Back</span>
+          </button>
+
+          <!-- Middle: Issue Code (e.g. PROG-101) -->
+          <div class="drawer-mobile-center-title" id="drawer-mobile-identifier" title="Issue Identifier">
+            <span class="drawer-mobile-code font-mono" id="drawer-mobile-code">PROG-101</span>
+          </div>
+
+          <!-- Right: Menu button "..." with actions dropdown -->
+          <div class="drawer-mobile-menu-wrap" id="drawer-mobile-menu-wrap">
+            <button type="button" class="drawer-mobile-btn-more" id="drawer-mobile-btn-more" aria-label="Task options" aria-haspopup="true" aria-expanded="false">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"></circle><circle cx="12" cy="12" r="2"></circle><circle cx="19" cy="12" r="2"></circle></svg>
+            </button>
+            <div class="drawer-mobile-menu-dropdown" id="drawer-mobile-menu-dropdown" style="display: none;">
+              <button type="button" class="drawer-mobile-menu-item" id="drawer-mobile-item-copy-branch">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="6" y1="3" x2="6" y2="15"></line><circle cx="18" cy="6" r="3"></circle><circle cx="6" cy="18" r="3"></circle><path d="M18 9a9 9 0 0 1-9 9"></path></svg>
+                <span>Copy Git Branch</span>
+              </button>
+              <button type="button" class="drawer-mobile-menu-item" id="drawer-mobile-item-copy-md">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+                <span>Copy Markdown</span>
+              </button>
+              <div class="drawer-mobile-menu-separator"></div>
+              <button type="button" class="drawer-mobile-menu-item drawer-mobile-menu-danger" id="drawer-mobile-item-delete">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+                <span>Delete Task</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Drawer Main Body: Responsive 2-column on desktop / stacked on mobile -->
+      <div class="drawer-body">
+        <!-- Main Content Area: Title & Markdown Description -->
+        <div class="drawer-main-pane">
+          <!-- Inline Editable Title -->
+          <div class="drawer-title-area">
+            <textarea class="drawer-title-input" id="edit-task-title" placeholder="Task title..." rows="1" spellcheck="false" required></textarea>
+          </div>
+
+          <!-- Markdown Description Box -->
+          <div class="drawer-description-box">
+            <div class="drawer-desc-header">
+              <div class="drawer-desc-title">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="17" y1="10" x2="3" y2="10"></line><line x1="21" y1="6" x2="3" y2="6"></line><line x1="21" y1="14" x2="3" y2="14"></line><line x1="17" y1="18" x2="3" y2="18"></line></svg>
+                <span>Description &amp; Notes</span>
+              </div>
+              <div class="drawer-tab-switcher">
+                <button type="button" class="drawer-tab-btn active" id="drawer-tab-write">
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
+                  <span>Write</span>
+                </button>
+                <button type="button" class="drawer-tab-btn" id="drawer-tab-preview">
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+                  <span>Preview</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Markdown Quick Insert Toolbar -->
+            <div class="drawer-md-tools" id="drawer-md-tools">
+              <button type="button" class="drawer-tool-pill" data-insert="todo" title="Checklist item">
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="m9 12 2 2 4-4"/></svg>
+                <span>- [ ] Task</span>
+              </button>
+              <button type="button" class="drawer-tool-pill" data-insert="bold" title="Bold text">
+                <strong>B</strong>
+              </button>
+              <button type="button" class="drawer-tool-pill" data-insert="italic" title="Italic text">
+                <em>I</em>
+              </button>
+              <button type="button" class="drawer-tool-pill" data-insert="code" title="Inline code">
+                <code>&lt;/&gt;</code>
+              </button>
+              <button type="button" class="drawer-tool-pill" data-insert="bullet" title="Bullet list">
+                <span>&bull; List</span>
+              </button>
+            </div>
+
+            <!-- Write Mode: Auto-expanding Textarea -->
+            <div class="drawer-editor-wrap" id="drawer-editor-wrap">
+              <textarea class="drawer-md-textarea" id="edit-task-details" placeholder="Add description, notes, or checklists (- [ ] task)..." spellcheck="false"></textarea>
+            </div>
+
+            <!-- Preview Mode: Rendered HTML with interactive checkboxes -->
+            <div class="drawer-preview-wrap" id="drawer-preview-wrap" style="display: none;">
+              <div class="drawer-markdown-render markdown-body" id="drawer-markdown-render"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Properties Sidebar (Δεξιά) -->
+        <aside class="drawer-props-sidebar">
+          <div class="drawer-props-header">
+            <span class="drawer-props-title">Properties</span>
+          </div>
+
+          <div class="drawer-props-grid">
+            <!-- Property: Status -->
+            <div class="drawer-prop-field">
+              <span class="drawer-prop-name">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                <span>Status</span>
+              </span>
+              <div class="drawer-prop-val">
+                <div class="apple-picker-wrapper linear-prop-dropdown-wrap" data-picker="edit-task-status" id="wrap-drawer-status">
+                  <input type="hidden" id="edit-task-status" name="status" value="pending">
+                  <button type="button" class="apple-picker-trigger linear-prop-btn" id="edit-task-status-trigger" aria-haspopup="listbox" aria-expanded="false">
+                    <span class="apple-picker-selected prop-btn-selected">
+                      <span class="apple-picker-icon prop-btn-icon" style="color: var(--apple-orange);">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                      </span>
+                      <span class="apple-picker-label prop-btn-label">Pending</span>
+                    </span>
+                    <svg class="apple-picker-chevron prop-btn-chevron" width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                  </button>
+                  <div class="apple-picker-dropdown linear-prop-menu" role="listbox">
+                    <div class="apple-picker-option linear-prop-opt selected" data-value="pending" role="option">
+                      <span class="option-icon prop-opt-icon" style="color: var(--apple-orange);"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg></span>
+                      <span class="option-label prop-opt-label">Pending</span>
+                      <svg class="option-check prop-opt-check" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                    </div>
+                    <div class="apple-picker-option linear-prop-opt" data-value="inProgress" role="option">
+                      <span class="option-icon prop-opt-icon" style="color: var(--accent-blue);"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polygon points="10 8 16 12 10 16 10 8" fill="currentColor"></polygon></svg></span>
+                      <span class="option-label prop-opt-label">In Progress</span>
+                      <svg class="option-check prop-opt-check" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                    </div>
+                    <div class="apple-picker-option linear-prop-opt" data-value="completed" role="option">
+                      <span class="option-icon prop-opt-icon" style="color: var(--apple-green);"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"></circle><polyline points="9 12 12 15 16 10"></polyline></svg></span>
+                      <span class="option-label prop-opt-label">Completed</span>
+                      <svg class="option-check prop-opt-check" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                    </div>
+                    <div class="apple-picker-option linear-prop-opt" data-value="cancelled" role="option">
+                      <span class="option-icon prop-opt-icon" style="color: var(--text-muted);"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"></line></svg></span>
+                      <span class="option-label prop-opt-label">Cancelled</span>
+                      <svg class="option-check prop-opt-check" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Property: Priority -->
+            <div class="drawer-prop-field">
+              <span class="drawer-prop-name">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+                <span>Priority</span>
+              </span>
+              <div class="drawer-prop-val">
+                <div class="apple-picker-wrapper linear-prop-dropdown-wrap" data-picker="edit-task-priority" id="wrap-drawer-priority">
+                  <input type="hidden" id="edit-task-priority" name="priority" value="medium">
+                  <button type="button" class="apple-picker-trigger linear-prop-btn" id="edit-task-priority-trigger" aria-haspopup="listbox" aria-expanded="false">
+                    <span class="apple-picker-selected prop-btn-selected">
+                      <span class="apple-picker-icon prop-btn-icon" style="color: var(--accent-blue);">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                      </span>
+                      <span class="apple-picker-label prop-btn-label">Medium</span>
+                    </span>
+                    <svg class="apple-picker-chevron prop-btn-chevron" width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                  </button>
+                  <div class="apple-picker-dropdown linear-prop-menu" role="listbox">
+                    <div class="apple-picker-option linear-prop-opt" data-value="low" role="option">
+                      <span class="option-icon prop-opt-icon" style="color: var(--text-muted);"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><polyline points="19 12 12 19 5 12"></polyline></svg></span>
+                      <span class="option-label prop-opt-label">Low</span>
+                      <svg class="option-check prop-opt-check" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                    </div>
+                    <div class="apple-picker-option linear-prop-opt selected" data-value="medium" role="option">
+                      <span class="option-icon prop-opt-icon" style="color: var(--accent-blue);"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="5" y1="12" x2="19" y2="12"></line></svg></span>
+                      <span class="option-label prop-opt-label">Medium</span>
+                      <svg class="option-check prop-opt-check" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                    </div>
+                    <div class="apple-picker-option linear-prop-opt" data-value="high" role="option">
+                      <span class="option-icon prop-opt-icon" style="color: var(--apple-orange);"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="19" x2="12" y2="5"></line><polyline points="5 12 12 5 19 12"></polyline></svg></span>
+                      <span class="option-label prop-opt-label">High</span>
+                      <svg class="option-check prop-opt-check" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                    </div>
+                    <div class="apple-picker-option linear-prop-opt" data-value="urgent" role="option">
+                      <span class="option-icon prop-opt-icon" style="color: var(--apple-red);"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg></span>
+                      <span class="option-label prop-opt-label">Urgent</span>
+                      <svg class="option-check prop-opt-check" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Property: Category -->
+            <div class="drawer-prop-field">
+              <span class="drawer-prop-name">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path><line x1="7" y1="7" x2="7.01" y2="7"></line></svg>
+                <span>Category</span>
+              </span>
+              <div class="drawer-prop-val">
+                <div class="apple-picker-wrapper linear-prop-dropdown-wrap" data-picker="edit-task-category" id="wrap-drawer-category">
+                  <input type="hidden" id="edit-task-category" name="category" value="feature">
+                  <button type="button" class="apple-picker-trigger linear-prop-btn" id="edit-task-category-trigger" aria-haspopup="listbox" aria-expanded="false">
+                    <span class="apple-picker-selected prop-btn-selected">
+                      <span class="apple-picker-icon prop-btn-icon" style="color: var(--apple-purple);">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/><path d="M5 3v4"/><path d="M19 17v4"/></svg>
+                      </span>
+                      <span class="apple-picker-label prop-btn-label">Feature</span>
+                    </span>
+                    <svg class="apple-picker-chevron prop-btn-chevron" width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                  </button>
+                  <div class="apple-picker-dropdown linear-prop-menu" role="listbox">
+                    <div class="apple-picker-option linear-prop-opt selected" data-value="feature" role="option">
+                      <span class="option-icon prop-opt-icon" style="color: var(--apple-purple);"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/><path d="M5 3v4"/><path d="M19 17v4"/></svg></span>
+                      <span class="option-label prop-opt-label">Feature</span>
+                      <svg class="option-check prop-opt-check" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                    </div>
+                    <div class="apple-picker-option linear-prop-opt" data-value="fix" role="option">
+                      <span class="option-icon prop-opt-icon" style="color: var(--accent-blue);"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg></span>
+                      <span class="option-label prop-opt-label">Fix</span>
+                      <svg class="option-check prop-opt-check" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                    </div>
+                    <div class="apple-picker-option linear-prop-opt" data-value="bug" role="option">
+                      <span class="option-icon prop-opt-icon" style="color: var(--apple-red);"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="8" height="14" x="8" y="6" rx="4"/><path d="m19 7-3 2"/><path d="m5 7 3 2"/><path d="m19 19-3-2"/><path d="m5 19 3-2"/><path d="M20 13h-4"/><path d="M4 13h4"/><path d="m10 4 1 2"/><path d="m14 4-1 2"/></svg></span>
+                      <span class="option-label prop-opt-label">Bug</span>
+                      <svg class="option-check prop-opt-check" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                    </div>
+                    <div class="apple-picker-option linear-prop-opt" data-value="note" role="option">
+                      <span class="option-icon prop-opt-icon" style="color: var(--apple-orange);"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8Z"/><path d="M15 3v5h5"/><path d="M8 13h8"/><path d="M8 17h5"/></svg></span>
+                      <span class="option-label prop-opt-label">Note</span>
+                      <svg class="option-check prop-opt-check" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Property: Project -->
+            <div class="drawer-prop-field">
+              <span class="drawer-prop-name">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>
+                <span>Project</span>
+              </span>
+              <div class="drawer-prop-val">
+                <select class="linear-prop-select" id="edit-task-project">
+                  <!-- Dynamically populated -->
+                </select>
+              </div>
+            </div>
+
+            <!-- Property: Linear Git Branch -->
+            <div class="drawer-prop-field">
+              <span class="drawer-prop-name">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="6" y1="3" x2="6" y2="15"></line><circle cx="18" cy="6" r="3"></circle><circle cx="6" cy="18" r="3"></circle><path d="M18 9a9 9 0 0 1-9 9"></path></svg>
+                <span>Git Branch</span>
+              </span>
+              <div class="drawer-prop-val drawer-branch-val">
+                <span class="drawer-branch-badge font-mono" id="drawer-branch-preview">prog-101-fix-auth</span>
+                <button type="button" class="apple-btn apple-btn-secondary drawer-branch-copy-btn" id="drawer-btn-prop-copy-branch" title="Copy git checkout -b command">
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+                  <span>Copy</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Property: Cycle (Linear Sprints Engine) -->
+            <div class="drawer-prop-field">
+              <span class="drawer-prop-name">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10" stroke-dasharray="5 3"></circle><path d="M12 6v6l4 2"></path></svg>
+                <span>Cycle</span>
+              </span>
+              <div class="drawer-prop-val">
+                <select class="linear-prop-select" id="edit-task-cycle">
+                  <!-- Dynamically populated -->
+                </select>
+              </div>
+            </div>
+
+            <!-- Property: Due Date -->
+            <div class="drawer-prop-field">
+              <span class="drawer-prop-name">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+                <span>Due Date</span>
+              </span>
+              <div class="drawer-prop-val drawer-due-val">
+                <input type="date" class="linear-prop-date" id="edit-task-due-date">
+                <button type="button" class="drawer-clear-date-btn" id="drawer-btn-clear-date" title="Clear due date" style="display: none;">
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                </button>
+              </div>
+            </div>
+
+            <!-- Property: GitHub Issue Link & State -->
+            <div class="drawer-prop-field">
+              <span class="drawer-prop-name">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+                <span>GitHub Issue</span>
+              </span>
+              <div class="drawer-prop-val drawer-issue-val" style="flex-wrap: wrap; gap: 6px;">
+                <div class="drawer-issue-input-wrap">
+                  <span class="drawer-issue-hash">#</span>
+                  <input type="number" class="linear-prop-issue-input" id="edit-task-issue-number" placeholder="none" min="1">
+                </div>
+                <span class="gh-issue-state-pill is-open" id="drawer-issue-state-pill" style="display: none;">Open</span>
+                <button type="button" class="drawer-issue-refresh-btn" id="drawer-btn-refresh-issue" title="Refresh GitHub Issue state" style="display: none;">
+                  <svg id="drawer-refresh-issue-icon" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg>
+                </button>
+                <a href="#" target="_blank" rel="noopener noreferrer" class="drawer-issue-ext-link" id="drawer-issue-ext-link" title="Open Issue on GitHub" style="display: none;">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>
+                </a>
+              </div>
+            </div>
+
+            <!-- Property: Triage Status -->
+            <div class="drawer-prop-field">
+              <span class="drawer-prop-name">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"></polyline><path d="M5.45 5.11L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"></path></svg>
+                <span>Triage</span>
+              </span>
+              <div class="drawer-prop-val">
+                <button type="button" class="apple-btn apple-btn-secondary drawer-triage-toggle-btn" id="drawer-btn-toggle-triage" title="Toggle Triage Queue Status">
+                  <span id="drawer-triage-btn-text">Move to Triage</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="drawer-props-divider"></div>
+
+          <!-- Metadata info -->
+          <div class="drawer-meta-info">
+            <div class="drawer-meta-row" id="drawer-meta-labels-row" style="display: none; align-items: flex-start;">
+              <span class="drawer-meta-label">Labels</span>
+              <div class="drawer-labels-wrap" id="drawer-meta-labels-val"></div>
+            </div>
+            <div class="drawer-meta-row" id="drawer-meta-author-row" style="display: none;">
+              <span class="drawer-meta-label">Author</span>
+              <span class="drawer-meta-value" id="drawer-meta-author-val">-</span>
+            </div>
+            <div class="drawer-meta-row" id="drawer-meta-comments-row" style="display: none;">
+              <span class="drawer-meta-label">Comments</span>
+              <span class="drawer-meta-value" id="drawer-meta-comments-val">0</span>
+            </div>
+            <div class="drawer-meta-row" id="drawer-meta-autoclose-row" style="display: none;">
+              <span class="drawer-meta-label">Git Status</span>
+              <span class="drawer-meta-value" id="drawer-meta-autoclose-val" style="color: var(--apple-green); font-weight: 500;">Closed via GitHub</span>
+            </div>
+            <div class="drawer-meta-row">
+              <span class="drawer-meta-label">Created</span>
+              <span class="drawer-meta-value" id="drawer-meta-created">-</span>
+            </div>
+            <div class="drawer-meta-row">
+              <span class="drawer-meta-label">Updated</span>
+              <span class="drawer-meta-value" id="drawer-meta-updated">-</span>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </aside>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL: NEW PROJECT SHEET (LocalProjectEditSheet Parity)   -->
+  <!-- ========================================================= -->
+  <div class="modal-overlay" id="new-project-modal" role="dialog" aria-modal="true" aria-labelledby="modal-project-title">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h3 class="modal-title" id="modal-project-title">New Project</h3>
+        <button type="button" class="modal-close-btn" id="btn-close-project-modal" aria-label="Close">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+      <form id="form-new-project">
+        <div class="modal-body">
+          <div class="form-group">
+            <label class="form-label" for="new-project-name">Project Name</label>
+            <input type="text" class="apple-input" id="new-project-name" placeholder="e.g. ClientPortal" required>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="new-project-folder">Destination Folder</label>
+            <select class="filter-select" id="new-project-folder">
+              <!-- Dynamically populated with folders -->
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="new-project-desc">Description</label>
+            <textarea class="apple-input apple-textarea" id="new-project-desc" placeholder="Optional project description..."></textarea>
+          </div>
+
+          <div class="form-group" style="flex-direction: row; align-items: center; justify-content: space-between; padding: 6px 0;">
+            <div>
+              <label class="form-label" for="new-project-is-local" style="margin: 0; cursor: pointer;">Local Project</label>
+              <div class="apple-subtitle" style="font-size: 11.5px;">Tasks outside GitHub or personal project.</div>
+            </div>
+            <input type="checkbox" id="new-project-is-local" checked style="width: 18px; height: 18px; cursor: pointer;">
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="apple-btn apple-btn-secondary" id="btn-cancel-new-project">Cancel</button>
+          <button type="submit" class="apple-btn">Create Task</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL: NEW FOLDER SHEET (FolderEditSheet Parity)          -->
+  <!-- ========================================================= -->
+  <div class="modal-overlay" id="new-folder-modal" role="dialog" aria-modal="true" aria-labelledby="modal-folder-title">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h3 class="modal-title" id="modal-folder-title">New Folder</h3>
+        <button type="button" class="modal-close-btn" id="btn-close-folder-modal" aria-label="Close">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+      <form id="form-new-folder">
+        <div class="modal-body">
+          <div class="form-group">
+            <label class="form-label" for="new-folder-name">Folder Name</label>
+            <input type="text" class="apple-input" id="new-folder-name" placeholder="e.g. Work, Personal..." required>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label" for="new-folder-icon">Icon</label>
+              <select class="filter-select" id="new-folder-icon">
+                <option value="folder">Folder</option>
+                <option value="desktop">Computer</option>
+                <option value="briefcase">Work</option>
+                <option value="star">Favorites</option>
+                <option value="rocket">Projects</option>
+                <option value="tools">Tools</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="new-folder-color">Theme Color</label>
+              <select class="filter-select" id="new-folder-color">
+                <option value="blue">Apple Blue</option>
+                <option value="orange">Orange</option>
+                <option value="purple">Purple</option>
+                <option value="green">Green</option>
+                <option value="red">Red</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="apple-btn apple-btn-secondary" id="btn-cancel-new-folder">Cancel</button>
+          <button type="submit" class="apple-btn">Create Folder</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL: NEW CYCLE SHEET (Linear Sprints Definition Parity) -->
+  <!-- ========================================================= -->
+  <div class="modal-overlay" id="new-cycle-modal" role="dialog" aria-modal="true" aria-labelledby="modal-cycle-title">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h3 class="modal-title" id="modal-cycle-title">New 2-Week Cycle</h3>
+        <button type="button" class="modal-close-btn" id="btn-close-cycle-modal" aria-label="Close">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+      <form id="form-new-cycle">
+        <div class="modal-body">
+          <div class="form-group">
+            <label class="form-label" for="new-cycle-name">Cycle Name</label>
+            <input type="text" class="apple-input" id="new-cycle-name" placeholder="e.g. Cycle 4" required>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label" for="new-cycle-start">Start Date</label>
+              <input type="date" class="apple-input" id="new-cycle-start" required>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="new-cycle-end">End Date (14 Days)</label>
+              <input type="date" class="apple-input" id="new-cycle-end" required>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="new-cycle-desc">Sprint Scope / Objective</label>
+            <textarea class="apple-input apple-textarea" id="new-cycle-desc" placeholder="Optional description of cycle goals and sprint focus..."></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="apple-btn apple-btn-secondary" id="btn-cancel-new-cycle">Cancel</button>
+          <button type="submit" class="apple-btn">Create Cycle</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL: SETTINGS & CLOUD SYNC SHEET                        -->
+  <!-- ========================================================= -->
+  <div class="modal-overlay" id="settings-modal" role="dialog" aria-modal="true" aria-labelledby="modal-settings-title" aria-hidden="true" hidden>
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h3 class="modal-title" id="modal-settings-title">Sync &amp; Profile</h3>
+        <button type="button" class="modal-close-btn" id="btn-close-settings-modal" aria-label="Close">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+      <form id="form-settings">
+        <div class="modal-body">
+          <div id="demo-sandbox-sync-banner" style="display: none; background: rgba(52, 211, 153, 0.1); border: 1px solid rgba(52, 211, 153, 0.25); border-radius: var(--radius-sm); padding: 10px 12px; font-size: 12.5px; color: var(--text-primary); line-height: 1.45;">
+            <strong>Read-only demo sandbox active.</strong> Pre-filled with sample data so you can explore ProgList immediately with zero setup.
+          </div>
+
+          <div class="form-group" style="flex-direction: row; align-items: center; justify-content: space-between; padding: 6px 0;">
+            <div>
+              <label class="form-label" for="settings-auto-sync" style="margin: 0; cursor: pointer;">Automatic Sync</label>
+              <div class="apple-subtitle" style="font-size: 11.5px;">Automatically sync updates in the background.</div>
+            </div>
+            <input type="checkbox" id="settings-auto-sync" style="width: 18px; height: 18px; cursor: pointer;">
+          </div>
+
+          <div style="background: var(--bg-control); padding: 12px; border-radius: var(--radius-sm); border: 1px solid var(--border-subtle);">
+            <div style="font-size: 12px; color: var(--text-muted); margin-bottom: 4px;">Last successful sync:</div>
+            <div style="font-size: 13px; font-weight: 600; color: var(--text-primary);" id="settings-last-sync">2 minutes ago</div>
+          </div>
+
+          <details id="advanced-sync-details" style="border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px 12px; background: var(--bg-control);">
+            <summary style="cursor: pointer; font-size: 12.5px; font-weight: 600; color: var(--accent-blue); user-select: none;">Configure your own sync</summary>
+            <div style="display: flex; flex-direction: column; gap: 12px; margin-top: 12px;">
+              <div class="form-group">
+                <label class="form-label" for="settings-user-email">User Email (Firebase Key)</label>
+                <input type="email" class="apple-input" id="settings-user-email" placeholder="demo@proglist.app" required>
+                <span class="apple-subtitle" style="font-size: 11.5px;">Used for identity and sync with native Mac &amp; iPhone apps.</span>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" for="settings-firebase-url">Firebase Realtime Database URL</label>
+                <input type="url" class="apple-input" id="settings-firebase-url" required>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" for="settings-firebase-token">Firebase Auth Token / Secret (Optional)</label>
+                <input type="password" class="apple-input font-mono" id="settings-firebase-token" placeholder="Optional token (?auth=...) for secured instances" autocomplete="off">
+                <span class="apple-subtitle" style="font-size: 11.5px;">Matches the native Mac &amp; iOS Firebase Secret stored in Apple Keychain.</span>
+              </div>
+            </div>
+          </details>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="apple-btn apple-btn-secondary" id="btn-cancel-settings">Cancel</button>
+          <button type="submit" class="apple-btn">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL: GITHUB REPOSITORIES ACCESS SELECTION               -->
+  <!-- ========================================================= -->
+  <div class="modal-overlay" id="repo-access-modal" role="dialog" aria-modal="true" aria-labelledby="modal-repo-access-title">
+    <div class="modal-sheet modal-sheet-wide">
+      <div class="modal-header">
+        <div>
+          <h3 class="modal-title" id="modal-repo-access-title">GitHub Repositories Access</h3>
+          <p class="modal-subtitle">Select which repositories ProgList can access and synchronize.</p>
+        </div>
+        <button type="button" class="modal-close-btn" id="btn-close-repo-access-modal" aria-label="Close">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+
+      <div class="modal-body" style="padding-top: 14px;">
+        <!-- Account Switcher Tabs for Multi-Account support -->
+        <div class="repo-access-account-tabs" id="repo-access-account-tabs"></div>
+
+        <!-- Controls row: Search + Refresh + Manual Add -->
+        <div class="repo-access-toolbar">
+          <div class="repo-access-search-wrap">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+            <input type="text" id="repo-access-search-input" class="apple-input repo-access-search-field" placeholder="Search repositories...">
+          </div>
+          <button type="button" class="apple-btn apple-btn-secondary" id="btn-refresh-gh-repos" title="Refresh repositories from GitHub">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" id="icon-refresh-gh-repos"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg>
+            <span>Refresh</span>
+          </button>
+          <button type="button" class="apple-btn apple-btn-secondary" id="btn-manual-add-repo" title="Manually add repository">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+            <span>Add</span>
+          </button>
+        </div>
+
+        <!-- Repositories List Container -->
+        <div class="repo-access-list" id="repo-access-items-container">
+          <!-- Dynamically populated by app.js -->
+        </div>
+      </div>
+
+      <div class="modal-footer" style="justify-content: space-between;">
+        <span class="repo-access-footer-stats" id="repo-access-stats-text">0 active repositories</span>
+        <button type="button" class="apple-btn" id="btn-done-repo-access">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL: ROADMAP PROJECT DATES & MILESTONES (LINEAR STANDARD) -->
+  <!-- ========================================================= -->
+  <div class="modal-overlay" id="roadmap-edit-modal" role="dialog" aria-modal="true" aria-labelledby="modal-roadmap-title">
+    <div class="modal-sheet" style="max-width: 520px;">
+      <div class="modal-header">
+        <div>
+          <h3 class="modal-title" id="modal-roadmap-title">Project Roadmap & Milestones</h3>
+          <p class="modal-subtitle" style="margin: 4px 0 0; font-size: 12.5px; color: var(--text-muted);">Configure timeline delivery window and critical milestones.</p>
+        </div>
+        <button type="button" class="modal-close-btn" id="btn-close-roadmap-modal" aria-label="Close">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+
+      <form id="form-roadmap-edit">
+        <div class="modal-body" style="padding-top: 14px;">
+          <div class="form-group">
+            <label class="form-label" for="roadmap-project-select">Project</label>
+            <select class="apple-input" id="roadmap-project-select"></select>
+          </div>
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+            <div class="form-group">
+              <label class="form-label" for="roadmap-start-date">Start Date</label>
+              <input type="date" class="apple-input" id="roadmap-start-date" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="roadmap-target-date">Target Date</label>
+              <input type="date" class="apple-input" id="roadmap-target-date" required>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="roadmap-status-select">Status</label>
+            <select class="apple-input" id="roadmap-status-select">
+              <option value="planned">Planned</option>
+              <option value="inProgress">In Progress</option>
+              <option value="completed">Completed</option>
+            </select>
+          </div>
+
+          <!-- Milestones Management -->
+          <div class="form-group" style="margin-top: 16px;">
+            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
+              <label class="form-label" style="margin: 0; font-weight: 600;">Milestones (Critical Dates)</label>
+              <button type="button" class="apple-btn apple-btn-secondary" id="btn-add-milestone-row" style="padding: 4px 10px; font-size: 12px;">
+                <svg width="12" height="12" viewBox="0 0 16 16"><polygon points="8,1 15,8 8,15 1,8" fill="currentColor"/></svg>
+                <span>+ Add Milestone</span>
+              </button>
+            </div>
+            <div id="roadmap-milestones-list" class="roadmap-milestones-editor-list" style="display: flex; flex-direction: column; gap: 8px; max-height: 180px; overflow-y: auto;">
+              <!-- Dynamic milestone rows -->
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-footer" style="display: flex; justify-content: flex-end; gap: 10px;">
+          <button type="button" class="apple-btn apple-btn-secondary" id="btn-cancel-roadmap-modal">Cancel</button>
+          <button type="submit" class="apple-btn" id="btn-save-roadmap-modal">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- COMMAND PALETTE MODAL (⌘K / CTRL+K - LINEAR STANDARD)     -->
+  <!-- ========================================================= -->
+  <div class="cmd-palette-overlay" id="command-palette-modal" role="dialog" aria-modal="true" aria-label="Command Palette">
+    <div class="cmd-palette-box">
+      <!-- Mobile Drawer Grabber / Drag Indicator -->
+      <div class="cmd-palette-sheet-handle" aria-hidden="true"></div>
+
+      <div class="cmd-palette-input-wrap">
+        <span class="cmd-palette-search-icon-wrap" aria-hidden="true">
+          <svg class="cmd-palette-search-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+        </span>
+        <input type="text" id="command-palette-input" class="cmd-palette-input" placeholder="Type a command or search tasks, projects..." autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+        <button type="button" class="cmd-palette-close-btn" id="btn-close-command-palette" aria-label="Close Command Palette">
+          <kbd class="cmd-palette-kbd cmd-palette-kbd-desktop" title="Close (ESC)">ESC</kbd>
+          <span class="cmd-palette-close-mobile">Cancel</span>
+        </button>
+      </div>
+      <div class="cmd-palette-results" id="command-palette-results" role="listbox">
+        <!-- Dynamically rendered -->
+      </div>
+      <div class="cmd-palette-footer">
+        <div class="cmd-palette-footer-hints">
+          <span><kbd>↑</kbd><kbd>↓</kbd> Navigate</span>
+          <span><kbd>↵</kbd> Select</span>
+          <span><kbd>ESC</kbd> Close</span>
+        </div>
+        <div class="cmd-palette-footer-brand">
+          <span>Linear Command Palette</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Linear Status Quick Popover ('S' Key) -->
+  <div class="linear-popover" id="linear-status-popover" style="display: none;"></div>
+
+  <!-- Linear Priority Quick Popover ('P' Key) -->
+  <div class="linear-popover" id="linear-priority-popover" style="display: none;"></div>
+
+  <!-- Project Context Menu & Mobile Long-Press Action Sheet -->
+  <div class="project-context-overlay" id="project-context-overlay" style="display: none;" aria-hidden="true">
+    <div class="project-context-menu" id="project-context-menu" role="menu"></div>
+  </div>
+
+  <!-- Toast Notification -->
+  <!-- ========================================================= -->
+  <!-- MODAL: APPLE HIG SYSTEM DIALOG (Confirm / Alert / Prompt)   -->
+  <!-- ========================================================= -->
+  <div class="modal-overlay app-dialog-overlay" id="app-dialog-modal" role="dialog" aria-modal="true" aria-labelledby="dialog-title" style="display: none;" hidden aria-hidden="true">
+    <div class="modal-sheet app-dialog-sheet">
+      <div class="dialog-header">
+        <div class="dialog-icon-wrapper" id="dialog-icon-container">
+          <!-- Dynamic SVG Icon (danger / warning / info / success) -->
+        </div>
+        <div class="dialog-title-group">
+          <h3 class="modal-title dialog-title" id="dialog-title">Confirm Action</h3>
+          <p class="dialog-subtitle" id="dialog-message">Are you sure you want to proceed?</p>
+        </div>
+      </div>
+      <div class="dialog-body" id="dialog-body" style="display: none;">
+        <div class="form-group" id="dialog-input-group">
+          <input type="text" class="apple-input dialog-input" id="dialog-input" placeholder="" autocomplete="off" spellcheck="false">
+        </div>
+      </div>
+      <div class="modal-footer dialog-footer">
+        <button type="button" class="apple-btn apple-btn-secondary dialog-btn-cancel" id="dialog-btn-cancel">Cancel</button>
+        <button type="button" class="apple-btn dialog-btn-confirm" id="dialog-btn-confirm">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="apple-toast" id="app-toast" role="status" aria-live="polite">
+    <span class="toast-icon-badge" id="toast-icon-badge"></span>
+    <span class="toast-message-text" id="toast-message-text"></span>
+  </div>
+
+  <!-- Theme Switcher & PWA App Scripts -->
+  <script>
+    (function() {
+      const STORAGE_KEY = 'proglist_theme_preference';
+      const root = document.documentElement;
+      const body = document.body;
+
+      function applyTheme(theme) {
+        if (theme === 'system') {
+          root.removeAttribute('data-theme');
+          body.classList.remove('light-theme', 'dark-theme');
+          localStorage.removeItem(STORAGE_KEY);
+        } else if (theme === 'light') {
+          root.setAttribute('data-theme', 'light');
+          body.classList.add('light-theme');
+          body.classList.remove('dark-theme');
+          localStorage.setItem(STORAGE_KEY, 'light');
+        } else {
+          root.setAttribute('data-theme', 'dark');
+          body.classList.add('dark-theme');
+          body.classList.remove('light-theme');
+          localStorage.setItem(STORAGE_KEY, 'dark');
+        }
+        updateThemeButtons(theme);
+      }
+
+      function updateThemeButtons(activeTheme) {
+        document.querySelectorAll('[data-set-theme]').forEach(btn => {
+          const match = btn.getAttribute('data-set-theme') === activeTheme;
+          btn.classList.toggle('active', match);
+        });
+      }
+
+      const savedTheme = localStorage.getItem(STORAGE_KEY) || 'system';
+      applyTheme(savedTheme);
+
+      window.applyTheme = applyTheme;
+
+      document.querySelectorAll('[data-set-theme]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          applyTheme(btn.getAttribute('data-set-theme'));
+        });
+      });
+    })();
+  </script>
+
+  <!-- Device Viewport Preview Switcher (Desktop / Mobile 390px) -->
+  <div class="device-preview-switcher" id="device-preview-switcher" role="group" aria-label="Device Viewport Switcher">
+    <button type="button" class="device-switch-btn active" id="btn-device-mobile" title="Switch to Mobile iPhone View (390px)">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect>
+        <line x1="12" y1="18" x2="12.01" y2="18"></line>
+      </svg>
+      <span>Mobile (390px)</span>
+    </button>
+    <button type="button" class="device-switch-btn" id="btn-device-desktop" title="Switch to Desktop Mac View">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
+        <line x1="8" y1="21" x2="16" y2="21"></line>
+        <line x1="12" y1="17" x2="12" y2="21"></line>
+      </svg>
+      <span>Desktop</span>
+    </button>
+  </div>
+
+  <script src="https://www.gstatic.com/firebasejs/10.9.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.9.0/firebase-auth-compat.js"></script>
+  <script src="app.js?v=2.3.58"></script>
+</body>
+</html>

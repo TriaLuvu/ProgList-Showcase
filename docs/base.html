@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="el" data-theme="system">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+  <title>{% block title %}ProgList - Native Developer Productivity for macOS & iOS{% endblock %}</title>
+  <link rel="icon" type="image/png" href="icon.png">
+  <link rel="apple-touch-icon" href="icon-180.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
+  <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png">
+  <link rel="apple-touch-icon" sizes="512x512" href="icon-512.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="description" content="{% block description %}ProgList - Native developer task and project management application built with SwiftUI, SwiftData, and Apple technologies for macOS and iOS.{% endblock %}">
+  
+  <!-- Apple Native Web App Capabilities -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="ProgList">
+  <meta name="theme-color" content="#0b0c10" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#f5f5f7" media="(prefers-color-scheme: light)">
+
+  <!-- Native Apple HIG Stylesheet (Design System Freeze) -->
+  <link rel="stylesheet" href="style.css">
+  {% block extra_head %}{% endblock %}
+</head>
+<body>
+  <!-- macOS Native Window Container -->
+  <main class="mac-window" id="app-window">
+    <!-- Window Header Toolbar with Traffic Lights -->
+    <header class="mac-toolbar">
+      <div class="traffic-lights" aria-label="macOS Window Controls">
+        <span class="traffic-dot close" title="Κλείσιμο"></span>
+        <span class="traffic-dot minimize" title="Ελαχιστοποίηση"></span>
+        <span class="traffic-dot zoom" title="Μεγιστοποίηση"></span>
+      </div>
+
+      <div class="toolbar-title">
+        <span>ProgList</span>
+        <span class="version-badge">v1.0 Native</span>
+      </div>
+
+      <div class="toolbar-actions">
+        <!-- Theme Picker: Auto / Light / Dark -->
+        <div class="segmented-control" role="group" aria-label="Επιλογή Θέματος">
+          <button type="button" class="segment-btn active" data-set-theme="system" id="theme-system-btn" title="Αυτόματο (Σύστημα)">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line></svg>
+            <span>Auto</span>
+          </button>
+          <button type="button" class="segment-btn" data-set-theme="dark" id="theme-dark-btn" title="Σκοτεινό (Dark)">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+            <span>Dark</span>
+          </button>
+          <button type="button" class="segment-btn" data-set-theme="light" id="theme-light-btn" title="Φωτεινό (Light)">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>
+            <span>Light</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Dynamic Content Block -->
+    <div class="window-content">
+      {% block content %}
+      <!-- Content injected by inheriting template -->
+      {% endblock %}
+    </div>
+
+    <!-- macOS Window Bottom Status Bar / Footer -->
+    <footer class="mac-footer">
+      <div>&copy; 2026 ProgList &bull; Σχεδιασμένο αυστηρά σύμφωνα με τα Apple Human Interface Guidelines.</div>
+      <div class="footer-links">
+        <a href="https://github.com/trialuvu/ProgList" class="footer-link" target="_blank" rel="noopener">GitHub</a>
+        <a href="#shortcuts" class="footer-link">Συντομεύσεις</a>
+        <a href="#architecture" class="footer-link">Αρχιτεκτονική</a>
+      </div>
+    </footer>
+  </main>
+
+  <!-- Theme & Micro-Interactions Controller -->
+  <script>
+    (function() {
+      const STORAGE_KEY = 'proglist_theme_preference';
+      const root = document.documentElement;
+      const body = document.body;
+
+      function applyTheme(theme) {
+        if (theme === 'system') {
+          root.removeAttribute('data-theme');
+          body.classList.remove('light-theme', 'dark-theme');
+          localStorage.removeItem(STORAGE_KEY);
+        } else if (theme === 'light') {
+          root.setAttribute('data-theme', 'light');
+          body.classList.add('light-theme');
+          body.classList.remove('dark-theme');
+          localStorage.setItem(STORAGE_KEY, 'light');
+        } else {
+          root.setAttribute('data-theme', 'dark');
+          body.classList.add('dark-theme');
+          body.classList.remove('light-theme');
+          localStorage.setItem(STORAGE_KEY, 'dark');
+        }
+        updateThemeButtons(theme);
+      }
+
+      function updateThemeButtons(activeTheme) {
+        document.querySelectorAll('[data-set-theme]').forEach(btn => {
+          const match = btn.getAttribute('data-set-theme') === activeTheme;
+          btn.classList.toggle('active', match);
+        });
+      }
+
+      const savedTheme = localStorage.getItem(STORAGE_KEY) || 'system';
+      applyTheme(savedTheme);
+
+      document.addEventListener('DOMContentLoaded', () => {
+        document.querySelectorAll('[data-set-theme]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            applyTheme(btn.getAttribute('data-set-theme'));
+          });
+        });
+      });
+    })();
+  </script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>
